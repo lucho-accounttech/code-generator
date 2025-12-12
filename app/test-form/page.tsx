@@ -6,7 +6,8 @@ export default function RegisterForm() {
   const [formData, setFormData] = useState({
     username: '',
     email: '',
-    password: ''
+    password: '',
+    direccion: ''
   })
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -48,6 +49,16 @@ export default function RegisterForm() {
             type="password"
             name="password"
             value={formData.password}
+            onChange={handleChange}
+            className="w-full p-2 border rounded"
+          />
+        </div>
+        <div className="flex flex-col items-center">
+          <label className="block mb-1 w-full text-left">Dirección</label>
+          <input
+            type="text"
+            name="direccion"
+            value={formData.direccion}
             onChange={handleChange}
             className="w-full p-2 border rounded"
           />
