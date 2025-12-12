@@ -37,7 +37,41 @@ export class GitOperationsAgent {
   }
 
   async getCurrentBranch(): Promise<string> {
-    const status = await this.git.status();
-    return status.current || 'HEAD';
+    try {
+      const status = await this.git.status();
+      const currentBranch = status.current;
+      
+      // If we have a valid branch name, return it
+      if (currentBranch && currentBranch !== 'HEAD') {
+        return currentBranch;
+      }
+      
+      // Try to get branch from branch list
+      const branches = await this.git.branchLocal();
+      if (branches.current && branches.current !== 'HEAD') {
+        return branches.current;
+      }
+      
+      // Try to get default branch (main or master)
+      if (branches.all.includes('main')) {
+        return 'main';
+      }
+      if (branches.all.includes('master')) {
+        return 'master';
+      }
+      
+      // If we have any branch, use the first one
+      if (branches.all.length > 0) {
+        return branches.all[0];
+      }
+      
+      // Last resort: return main as default
+      console.warn('Could not determine current branch, defaulting to "main"');
+      return 'main';
+    } catch (error) {
+      console.error('Error getting current branch:', error);
+      // Default to main if we can't determine
+      return 'main';
+    }
   }
 }

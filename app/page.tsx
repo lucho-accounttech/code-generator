@@ -9,6 +9,8 @@ export default function Home() {
     targetFile: ''
   })
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [progress, setProgress] = useState<string>('')
+  const [result, setResult] = useState<any>(null)
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target
@@ -21,8 +23,11 @@ export default function Home() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsSubmitting(true)
+    setProgress('Initializing...')
+    setResult(null)
 
     try {
+      setProgress('Creating Jules session...')
       const response = await fetch('/api/generate', {
         method: 'POST',
         headers: {
@@ -38,13 +43,26 @@ export default function Home() {
       }
 
       console.log('Success:', data)
-      alert(`Success! Branch created: ${data.data.branchName}`)
+      setResult(data.data)
+      setProgress('Complete!')
+      
+      // Show success message with details
+      const message = `Success!\n\n` +
+        `Session ID: ${data.data.sessionId || 'N/A'}\n` +
+        `Branch: ${data.data.branchName || 'N/A'}\n` +
+        `Commit: ${data.data.commitHash ? data.data.commitHash.substring(0, 7) : 'N/A'}\n` +
+        `Files modified: ${data.data.appliedFiles?.length || 0}`
+      
+      alert(message)
 
     } catch (error: any) {
       console.error('Error:', error)
+      setProgress('Error occurred')
       alert(`Error: ${error.message}`)
     } finally {
       setIsSubmitting(false)
+      // Clear progress after a delay
+      setTimeout(() => setProgress(''), 3000)
     }
   }
 
@@ -113,7 +131,7 @@ export default function Home() {
           <div className="form-actions">
             <button
               type="button"
-              onClick={() => setFormData({ title: '', prompt: '' })}
+              onClick={() => setFormData({ title: '', prompt: '', targetFile: '' })}
               className="btn btn-secondary"
               disabled={isSubmitting}
             >
@@ -124,7 +142,7 @@ export default function Home() {
               className="btn btn-primary"
               disabled={isSubmitting || !formData.prompt.trim()}
             >
-              {isSubmitting ? 'Processing...' : 'Generate Code'}
+              {isSubmitting ? (progress || 'Processing...') : 'Generate Code'}
             </button>
           </div>
         </form>
@@ -142,6 +160,39 @@ export default function Home() {
                 <strong>Requested Changes:</strong>
                 <p>{formData.prompt}</p>
               </div>
+            </div>
+          </div>
+        )}
+
+        {result && (
+          <div className="preview" style={{ marginTop: '2rem', padding: '1rem', backgroundColor: '#f0f9ff', border: '1px solid #0ea5e9', borderRadius: '8px' }}>
+            <h3>Result</h3>
+            <div className="preview-content">
+              {result.sessionId && (
+                <div className="preview-item">
+                  <strong>Session ID:</strong> {result.sessionId}
+                </div>
+              )}
+              {result.branchName && (
+                <div className="preview-item">
+                  <strong>Branch:</strong> {result.branchName}
+                </div>
+              )}
+              {result.commitHash && (
+                <div className="preview-item">
+                  <strong>Commit:</strong> {result.commitHash.substring(0, 7)}
+                </div>
+              )}
+              {result.appliedFiles && result.appliedFiles.length > 0 && (
+                <div className="preview-item">
+                  <strong>Files Modified ({result.appliedFiles.length}):</strong>
+                  <ul style={{ marginTop: '0.5rem', paddingLeft: '1.5rem' }}>
+                    {result.appliedFiles.map((file: string, idx: number) => (
+                      <li key={idx}>{file}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
           </div>
         )}
